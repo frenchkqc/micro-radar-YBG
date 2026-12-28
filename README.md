@@ -1,227 +1,537 @@
-<h1 align=center>
-  📡 Micro Radar
-</h1>
-<h6 align=center>
-  a tiny open-source flight radar for your desk
-</h6>
-<p align=center>
-  <img src="https://github.com/user-attachments/assets/2ccb2063-d15c-4180-8e3c-ae3a81c814ff" alt="drawing" width="400"/>
-</p>
-<p align=center>
-  <a href="#prerequisites">PREREQUISITES</a> - <a href="#assembly">ASSEMBLY</a> - <a href="#usage">USAGE</a> - <a href="#faq">FAQ</a>
-</p>
+# 📡 Micro Radar YBG
+
+### A tiny open-source flight radar for your desk, enhanced in Saguenay, Québec 🇨🇦
+
+Based on [Micro Radar by AnthonySturdy](https://github.com/AnthonySturdy/micro-radar).
+
+![Original Micro Radar](https://github.com/user-attachments/assets/2ccb2063-d15c-4180-8e3c-ae3a81c814ff)
+
+Micro Radar YBG is a customized ESP32-C3 aircraft radar with a 1.28-inch round GC9A01 display. It tracks nearby aircraft using OpenSky Network and enriches selected flights with departure and destination airport information from ADSBDB.
+
+This fork adds multicolored aircraft, matching flight trails, geographic distance rings, airport markers and a BOOT-button-controlled flight details screen.
+
+**Default configuration:** Saguenay, Québec, Canada, with a 200 km radar radius.
+
+## Features
+
+### Live aircraft radar
+
+- Live aircraft tracking using OpenSky Network
+- 240 × 240 circular IPS display
+- Aircraft silhouettes rotated according to heading
+- Yellow aircraft nose markers
+- 16-color aircraft palette, assigned consistently by ICAO24
+- Matching colored flight trails
+- Matching directional edge indicators
+- N, E, S and W compass markers
+- 50 km, 100 km and 200 km radar rings
+- Flight callsigns displayed beside aircraft
+- Red airport markers for YBG and YQB
+
+### Interactive aircraft details
+
+Press the BOOT button to view individual aircraft.
+
+- Callsign and ICAO24 identifier
+- Departure and destination airport codes
+- Airport names when available
+- Approximate horizontal distance from the radar centre
+- Barometric altitude
+- Ground speed
+- Heading
+
+Aircraft are selected from nearest to farthest.
+
+### Free flight-data integration
+
+- [OpenSky Network](https://opensky-network.org) for live positions
+- [ADSBDB](https://www.adsbdb.com/) for flight-route lookups
+- No paid flight-data API subscription required
+- Cached route lookups to reduce repeated requests
+
+ADSBDB returns database route matches, which may be unavailable, outdated or different from an aircraft's current flight plan.
 
 ## Prerequisites
 
-At the core of this project is the ESP32-C3 module with an integrated 240x240 IPS screen. No soldering required. The module does all the heavy lifting.
+### Supported hardware
 
-I used dark grey PLA filament for the print, but any colour will work just fine. For the lens (optional but recommended), you'll need clear-drying epoxy to secure it (not super glue, which will fog up the lens. Ask me how I know.)
+The tested build uses:
 
-### Tools you'll need
+- ESP32-C3-MINI-1U development board
+- Integrated 1.28-inch GC9A01 round IPS display
+- 240 × 240 resolution
+- USB-C connection
+- External Wi-Fi antenna where required by the board
+- Physical BOOT and RESET buttons
+- Non-touchscreen version
 
-- Small screwdriver (for M2 screws)
-- Soldering iron (for setting the threaded inserts)
+Other ESP32-C3 boards may require different GPIO assignments, display configuration or enclosure modifications.
 
-Set up a clean, organised workspace before you start. You'll be handling small components and epoxy, so a dedicated area helps. Keep a damp cloth nearby for cleaning if needed, and ensure your soldering iron has adequate ventilation.
+### Display GPIO configuration
 
-### Shopping List
+| Function | GPIO |
+|---|---|
+| SPI SCLK | GPIO6 |
+| SPI MOSI | GPIO7 |
+| Display CS | GPIO10 |
+| Display DC | GPIO2 |
+| Backlight | GPIO3 |
+| BOOT button | GPIO9 |
 
-Everything you need is below. I've linked products I used and recommend for ease of build, though alternatives exist on Amazon and elsewhere. If you deviate from this hardware, you may need to modify the enclosure and/or code.
+The firmware uses LovyanGFX and targets `esp32-c3-devkitm-1` in PlatformIO.
 
-- [ ] [1.28" Round GC9A01 240x240 IPS Display Module with ESP32-C3 (no-touch)](https://www.aliexpress.com/item/1005008482665220.html)
-- [ ] [USB-C Ribbon Extension Cable (5cm, CMUP-CFPCB-BK)](https://www.aliexpress.com/item/1005005371248824.html)
-- [ ] [M2 Heat-set Threaded Inserts (+ soldering iron)](https://www.aliexpress.com/item/1005008493831823.html)
-- [ ] [32.5mm Round Mineral Glass Lens (optional, recommended)](https://www.aliexpress.com/item/1005004783554496.html)
-- [ ] [Gorilla Epoxy (necessary for fitting lens, useful anyway)](https://www.amazon.co.uk/Gorilla-Glue-25ml-Epoxy/dp/B009NQQJFC)
+GPIO9 is a boot-strapping pin. Do not hold BOOT while resetting or powering on the device during normal operation.
 
-### Accounts / API
+### Tools
 
-This project uses OpenSky's API for retrieving flight data.
+- Small screwdriver for M2 screws
+- Soldering iron for heat-set inserts
+- Computer with VS Code and PlatformIO
+- USB-C data cable
 
-I highly recommend making an account, as it's free, and allows the radar to make many more requests per day (400 -> 4000), which makes the live view much more accurate. However, it isn't necessary if you prefer.
+Work in a ventilated area when installing inserts or using epoxy.
 
-You can sign up [here](https://opensky-network.org), or search "OpenSky".
+### Shopping list
 
-Further info on what to do with the account is in the usage section.
+- [ ] 1.28-inch round GC9A01 ESP32-C3 development board, non-touch
+- [ ] USB-C ribbon extension cable, approximately 5 cm, CMUP-CFPCB-BK
+- [ ] M2 heat-set threaded inserts
+- [ ] M2 screws
+- [ ] 32.5 mm round mineral glass lens, optional
+- [ ] Clear-drying epoxy, optional for the lens
+- [ ] Filament for the 3D-printed enclosure
+
+The original enclosure was designed for a particular board. Verify mechanical compatibility before purchasing alternative hardware.
+
+### Accounts and APIs
+
+The project uses OpenSky Network to retrieve live aircraft positions.
+
+An OpenSky account is recommended for a larger API request budget. The firmware supports OAuth2 client credentials through a client ID and secret.
+
+ADSBDB provides public aircraft and route lookup endpoints without an additional API key.
 
 ## Assembly
 
-Once you've got all the parts, assembly typically takes 1-2 hours (excluding print time).
+The original project's enclosure files and assembly photographs are retained below. Assembly typically takes 1–2 hours, excluding printing and epoxy curing time.
 
-**I strongly recommend reading the [Usage](#usage) section before you start assembly.** It'll help with troubleshooting if anything goes wrong. You might want to test the firmware and your hardware before closing everything up.
+**Test the display, Wi-Fi and firmware before closing the enclosure.**
 
-### Step 1: 3D Print
+### Step 1: 3D printing
 
-<img width="400" alt="FFCBBECA-6165-4138-8C84-16AB375511A2_1_105_c" src="https://github.com/user-attachments/assets/21c0753c-7d7c-425c-bdf6-0df037a8fdaa" />
+![3D-printed components](https://github.com/user-attachments/assets/21c0753c-7d7c-425c-bdf6-0df037a8fdaa)
 
-Print all four STLs from `./hardware/stl/`:
+Print the enclosure components from `hardware/stl/`:
 
 - Main enclosure
 - Front plate
 - Bezel
-- 2 spacers
+- Two spacers
 
-### Step 2: Heat-set Threaded Inserts
+### Step 2: Heat-set threaded inserts
 
-**You'll need:** Soldering iron, M2 threaded inserts
+Install the M2 inserts using a soldering iron.
 
-Start with the front plate: insert 2mm M2 threaded inserts into the larger holes using the soldering iron.
+Start with the front plate and insert the 2 mm M2 inserts.
 
-<img width="400" alt="IMG_7882" src="https://github.com/user-attachments/assets/defcfb2c-cdff-4bf1-84b9-7fceeefb0caf" />
+![Front plate inserts](https://github.com/user-attachments/assets/defcfb2c-cdff-4bf1-84b9-7fceeefb0caf)
 
-Next, the two spacers. These might warp slightly, that's fine. Insert 6mm M2 inserts into each.
+Install 6 mm M2 inserts into the spacers.
 
-<img width="400" alt="IMG_7887" src="https://github.com/user-attachments/assets/73b95049-5f12-4e2b-983a-5242c05f9106" />
+![Spacer inserts](https://github.com/user-attachments/assets/73b95049-5f12-4e2b-983a-5242c05f9106)
 
-Finally, the main enclosure. Insert 5mm M2 inserts.
+Install 5 mm M2 inserts into the main enclosure.
 
-<img width="400" alt="IMG_7891" src="https://github.com/user-attachments/assets/e36f3eec-31b5-468e-8451-9c428eaf9c21" />
+![Main enclosure inserts](https://github.com/user-attachments/assets/e36f3eec-31b5-468e-8451-9c428eaf9c21)
 
-Et voilà.
+Completed components:
 
-<img width="400" alt="IMG_7896" src="https://github.com/user-attachments/assets/97337223-223c-4531-90e1-f511adfb3d66" />
+![Completed printed components](https://github.com/user-attachments/assets/97337223-223c-4531-90e1-f511adfb3d66)
 
-### Step 3 (Optional): Fitting the Lens
+### Step 3: Optional glass lens
 
-<img width="400" alt="IMG_7902" src="https://github.com/user-attachments/assets/e555f787-ca87-4558-b1eb-107f9071f96e" />
+![Lens](https://github.com/user-attachments/assets/e555f787-ca87-4558-b1eb-107f9071f96e)
 
-**You'll need:** Clear-drying epoxy, small applicator (match or cocktail stick works)
+Use clear-drying epoxy to attach the lens.
 
-This is the fiddliest bit. Keep it neat and you'll avoid frustration:
+- Apply epoxy to the front plate rather than the glass.
+- Lower the front plate onto the lens carefully.
+- Use only a small amount of epoxy.
+- Remove excess adhesive before it cures.
+- Work on a protected surface.
 
-- Apply epoxy to the front plate, not the lens
-- Lower the front plate onto the lens (easier to manage excess epoxy)
-- Have a cleaner ready for the edges (I used nail polish remover, your mileage may vary)
-- Less is more with epoxy
-- Work on a surface that won't bond to epoxy
+Avoid super glue, which can fog transparent surfaces.
 
-<img width="400" alt="IMG_7911" src="https://github.com/user-attachments/assets/aa497389-efd5-45c3-84dc-c997232889ac" />
+![Lens fitting](https://github.com/user-attachments/assets/aa497389-efd5-45c3-84dc-c997232889ac)
 
-Let the epoxy cure according to its label before moving on.
+Allow the epoxy to cure according to the manufacturer's instructions.
 
-### Step 4: Bezel
+### Step 4: Install the bezel and display
 
-**You'll need:** 2x5mm M2 screws, 2x10mm M2 screws
+Required screws:
 
-Secure the bezel to the front plate using 2x5mm M2 screws through the threaded inserts you added earlier.
+- Two 5 mm M2 screws
+- Two 10 mm M2 screws
 
-<img width="400" alt="IMG_7914" src="https://github.com/user-attachments/assets/37a3502a-83e1-4552-a399-9a914e0ec973" />
+Secure the bezel to the front plate.
 
-Screw 2x10mm M2 screws through the remaining two holes. They should protrude from the back.
+![Bezel installation](https://github.com/user-attachments/assets/37a3502a-83e1-4552-a399-9a914e0ec973)
 
-<img width="400" alt="IMG_7915" src="https://github.com/user-attachments/assets/9ccfe5f2-347d-4563-a2b1-eb5e65e1d83f" />
+Install the longer screws through the remaining holes.
 
-Peel the protective film off the screen and position it over the lens. The screws you just inserted will guide the display into place.
+![Bezel screws](https://github.com/user-attachments/assets/9ccfe5f2-347d-4563-a2b1-eb5e65e1d83f)
 
-Before clamping it down with the spacers, **make sure the antenna is attached to the module**. Press it down firmly onto the flat surface until it clicks. Orientation doesn't matter, but you do need this connection otherwise you won't get any WiFi signal.
+Remove the screen's protective film and position the display carefully.
 
-<img width="400" alt="IMG_7917" src="https://github.com/user-attachments/assets/ee53aac0-d119-4941-a814-f7ef23ffe7a0" />
+If your board requires an external antenna, connect it before closing the enclosure.
 
-<img width="400" alt="IMG_7920" src="https://github.com/user-attachments/assets/0d4d7d86-9787-4972-aa55-8ae43c9a078b" />
+![Display installation](https://github.com/user-attachments/assets/ee53aac0-d119-4941-a814-f7ef23ffe7a0)
 
-Now screw the spacers into those protruding screws to clamp the module in place. I recommend keeping the board plugged in at this point to help with alignment. Don't use much force, too much pressure will stress the screen.
+![Display alignment](https://github.com/user-attachments/assets/0d4d7d86-9787-4972-aa55-8ae43c9a078b)
 
-Once you're happy with the alignment, you can add a small amount of epoxy around the module to lock it in place permanently (optional, but recommended if you're happy with the build).
+Attach the spacers to clamp the module in place. Avoid excessive pressure on the display.
 
-### Step 5: Final Assembly
+### Step 5: Final assembly
 
-**You'll need:** USB-C ribbon extension cable, 4x7mm M2 screws, optional rubber feet
+Attach the USB-C extension cable to the enclosure.
 
-Attach the USB-C ribbon cable to the case with the provided nuts and bolts.
+https://github.com/user-attachments/assets/f40a7943-c880-4718-9e69-c87f9071f96e
 
-<img width="400" alt="IMG_7921" src="https://github.com/user-attachments/assets/f40a7943-c880-4718-9e69-c87a4f5d33aa" />
+https://github.com/user-attachments/assets/2daccb36-421f-84a3-ae3e-812a-51dae4444d4e
 
-<img width="400" alt="IMG_7923" src="https://github.com/user-attachments/assets/2daccb36-421f-4a3e-812a-51dae4444d4e" />
+Install optional rubber feet and close the enclosure using the appropriate M2 screws.
 
-If you like, remove the supports from the bottom and insert rubber feet.
+![Final assembly](https://github.com/user-attachments/assets/40da22d9-447d-4ad0-a500-02f862050e5c)
 
-<img width="400" alt="IMG_7924" src="https://github.com/user-attachments/assets/fdeb69f2-ec0d-441e-95ca-abd7523f7c61" />
+Finished original enclosure:
 
-Plug in the board, then attach the front plate using 4x7mm M2 screws.
+![Completed Micro Radar](https://github.com/user-attachments/assets/989fb56f-dacc-4bf5-a9ab-cb1311e534e4)
 
-<img width="400" alt="IMG_7925" src="https://github.com/user-attachments/assets/40da22d9-447d-4ad0-a500-02f862050e5c" />
+## Firmware installation
 
-Done!
+### Requirements
 
-<img width="400" alt="IMG_7930" src="https://github.com/user-attachments/assets/989fb56f-dacc-4bf5-a9ab-cb1311e534e4" />
+- [Visual Studio Code](https://code.visualstudio.com/)
+- [PlatformIO IDE](https://platformio.org/install/ide?install=vscode)
+- USB-C data cable
+- Supported ESP32-C3 development board
 
-## Usage
+### Clone the repository
 
-### Flashing the Firmware
+```bash
+git clone https://github.com/frenchkqc/micro-radar-YBG.git
+cd micro-radar-YBG
+```
 
-You'll need [VS Code](https://code.visualstudio.com/) with the [PlatformIO IDE extension](https://marketplace.visualstudio.com/items?itemName=platformio.platformio-ide) installed. Once installed, restart VS Code, open the repository folder, and dependencies will pull in automatically.
+If the enhancements are on the `esp32-c3-radar-enhancements` branch rather than `main`, switch to that branch:
 
-Plug the board in via USB-C, then hit the upload button (→) in the bottom status bar. If the board doesn't reboot with the new firmware automatically, hold the BOOT button on the back and press RESET once, then release BOOT.
+```bash
+git switch esp32-c3-radar-enhancements
+```
 
-The board should auto-detect, but if you hit an upload failure, check that the correct board is selected in the status bar. If it still won't upload, try:
+Open the project directory in VS Code.
 
-- Disconnect and reconnect the USB cable
-- Check that your cable supports data transfer (some USB-C cables are charge-only)
-- Try a different USB port on your computer
+### Build
 
-Read more about PlatformIO [here](https://docs.platformio.org/en/latest/).
+Select the `esp32-c3-devkitm-1` environment in PlatformIO.
 
-### First Boot
+On Windows PowerShell:
 
-On first boot, the radar broadcasts a WiFi hotspot called `MicroRadar-Setup`. Connect to it from your phone or laptop and a configuration page will appear automatically (or go to your browser if it doesn't). Enter your WiFi credentials and hit save. The board will restart and connect to your network.
+```powershell
+& "$env:USERPROFILE\.platformio\penv\Scripts\platformio.exe" run -e esp32-c3-devkitm-1
+```
 
-If the hotspot doesn't appear straight away, give it a moment. If it still hasn't appeared after 30 seconds, exit the WiFi settings on your device and go back in to force a refresh. It'll usually show up then.
+### Upload
 
-### Configuration
+Connect the ESP32-C3 using a USB-C data cable.
 
-Once connected to your network, the radar config is accessible at [http://microradar.local](http://microradar.local) from any device on the same network.
+```powershell
+& "$env:USERPROFILE\.platformio\penv\Scripts\platformio.exe" run -e esp32-c3-devkitm-1 -t upload
+```
 
-Here you can set:
+If automatic upload fails, use the board's BOOT and RESET buttons to enter download mode, then retry.
 
-- **Location** (latitude and longitude): the centre point of your radar
-- **Radar radius**: how wide the scan extends (in degrees, 2 degrees is the limit to avoid rate limiting)
-- **Display options**: toggle visual elements
-- **OpenSky credentials**: your client ID and secret (if you've made an account - again, highly recommend!)
+### Serial monitor
 
-<img width="400" alt="image" src="https://github.com/user-attachments/assets/45e6219c-2672-4197-baad-16ae08180b58" />
+Use 115200 baud.
 
-If you've made an OpenSky account (which I highly recommend), you can find your credentials under your account settings at opensky-network.org. With authentication, you get 4000 requests per day instead of 400, making the live view much more accurate. Read more about the API [here](https://opensky-network.org).
+The Serial Monitor can show:
 
-This configuration page is accessible anytime the device is connected to WiFi, so you can tweak settings whenever you want.
+- Wi-Fi connection status
+- OpenSky authentication status
+- API response codes
+- Aircraft counts
+- ADSBDB route lookups
+- Free heap and uptime
 
-That's it! Once you've configured everything, you should see a live view of all flights over your location. Enjoy :)
+## First boot and configuration
 
-<img width="400" alt="IMG_7935" src="https://github.com/user-attachments/assets/118b9a1c-c2c0-488d-b638-d8684a30b1d7" />
+On first boot, the radar starts a Wi-Fi configuration hotspot, normally named `MicroRadar-Setup`.
+
+Connect to the hotspot using a phone or computer and enter your Wi-Fi credentials.
+
+After connecting to your network, the configuration page is normally available at:
+
+[http://microradar.local](http://microradar.local)
+
+The original web interface supports location, display settings and OpenSky credentials.
+
+![Original configuration interface](https://github.com/user-attachments/assets/45e6219c-2672-4197-baad-16ae08180b58)
+
+### Default radar configuration
+
+| Setting | Value |
+|---|---|
+| Location | Saguenay, Québec |
+| Centre latitude | 48.416750 |
+| Centre longitude | -71.065730 |
+| Outer radar radius | 200 km |
+| Inner ring | 50 km |
+| Middle ring | 100 km |
+| Outer ring | 200 km |
+
+The enhanced firmware uses a local kilometre-based projection that accounts for longitude scaling at the radar's latitude.
+
+The OpenSky query bounding box is calculated from the kilometre radius.
+
+**Note:** The kilometre radius is currently configured in firmware using `radarRadiusKm`. The original web setting for radius in degrees is not equivalent to the new radar radius. A web-based kilometre range selector is a possible future enhancement.
+
+## Radar Configuration
+
+The radar uses a kilometre-based geographic projection with three distance rings:
+
+- Inner ring: 50 km
+- Middle ring: 100 km
+- Outer ring: 200 km
+
+### Setting Your Radar Location
+
+The radar centre can be configured directly through the **Configure Micro Radar** web interface. No code changes or recompilation are required.
+
+1. Connect your Micro Radar to your Wi-Fi network.
+2. Open [http://microradar.local](http://microradar.local) in a browser on the same network.
+3. Open **Configure Micro Radar**.
+4. Enter the latitude and longitude of your desired radar centre.
+5. Save your configuration.
+
+The radar will use your configured coordinates to position aircraft relative to your location.
+
+The default configuration used for Micro Radar YBG is centred near Saguenay, Québec:
+
+- Latitude: `48.416750`
+- Longitude: `-71.065730`
+
+You can change these coordinates to use the radar anywhere supported by OpenSky coverage.
+
+**Note:** The 50/100/200 km distance rings are currently configured in the firmware. The web interface allows you to change the radar centre, but not these kilometre-based ring distances.
+
+
+### Airport markers
+
+The radar includes red markers for:
+
+| Airport | IATA | ICAO |
+|---|---|---|
+| Saguenay-Bagotville | YBG | CYBG |
+| Québec City Jean Lesage | YQB | CYQB |
+
+Airport positions are projected from their geographic coordinates. Markers outside the visible circle are hidden.
+
+## Using the radar
+
+### Main radar screen
+
+The main screen shows:
+
+- Aircraft silhouettes and callsigns
+- Colored historical flight trails
+- Colored directional edge arrows
+- N, E, S and W compass markers
+- Distance rings
+- Local airport markers
+
+Flight details such as speed, altitude and route are kept on a separate screen to reduce clutter.
+
+### BOOT button controls
+
+| Action | Result |
+|---|---|
+| Short press | Open details for the nearest airborne aircraft |
+| Additional short press | Cycle through aircraft, nearest to farthest |
+| Long press, approximately 1.5 seconds | Return to radar |
+| 15 seconds without interaction | Automatically return to radar |
+| RESET button | Restart the ESP32-C3 |
+
+Aircraft are sorted using their approximate horizontal distance from the configured radar centre.
+
+### Flight details screen
+
+The selected aircraft screen displays:
+
+- Callsign
+- Departure and destination airport codes
+- Airport names
+- Horizontal distance in kilometres
+- Barometric altitude in metres
+- Ground speed in kilometres per hour
+- Heading in degrees
+
+When a callsign is available, the firmware requests route data from ADSBDB.
+
+For example, a lookup for `DAL131` has returned:
+
+```text
+DAL131
+MUC > ATL
+
+Munich Airport
+Hartsfield Jackson Atlanta International Airport
+```
+
+This is a database route match, not verification of a particular live flight.
+
+If the route is unknown, the screen displays `Route unavailable`.
+
+### Flight trails
+
+Each aircraft has a stable color derived from its ICAO24 identifier.
+
+Up to 20 recent reported positions are retained per tracked aircraft.
+
+- Older trail segments are dimmer.
+- Newer trail segments are brighter.
+- Trails match the aircraft's color.
+- Edge indicators use the same color.
+- Trails require several OpenSky updates before becoming visible.
+
+The palette has 16 colors. Aircraft may occasionally share a color.
+
+## Technical details
+
+### Geographic projection
+
+The radar converts latitude and longitude differences into approximate north/east ground distances in kilometres.
+
+Longitude differences are scaled using the cosine of the radar centre's latitude.
+
+This provides a useful local display but is not a precision geodesic or aviation navigation instrument.
+
+### Aircraft movement
+
+The firmware predicts short-term aircraft positions using speed and heading and blends updates to reduce visual jumps.
+
+### Route lookup
+
+ADSBDB route information is requested only when an aircraft is selected, then cached to reduce repeat requests.
+
+The lookup is synchronous, so the display may briefly pause during HTTPS requests. A loading screen indicates that the lookup is in progress.
+
+### HTTPS
+
+The current firmware uses `WiFiClientSecure::setInsecure()` for HTTPS requests.
+
+This provides encrypted transport but disables server certificate identity verification. It is not recommended for production use, especially with authentication credentials.
+
+Proper CA certificate verification is a future improvement.
+
+## Known limitations
+
+- ADSBDB may return unknown or outdated flight routes.
+- Some aircraft do not report a callsign.
+- Aircraft colors may repeat.
+- Flight trails need multiple position updates to accumulate.
+- API availability and rate limits depend on external providers.
+- The 200 km display uses an approximate local projection.
+- The original enclosure may not fit other ESP32 board variants.
+- The current board is not touch-enabled.
+- HTTPS certificate verification is disabled in the current implementation.
+
+This project is intended for hobbyist use, not operational aviation navigation.
 
 ## FAQ
 
-> the port is busy or doesn't exist
+### The USB port is busy or unavailable
 
-Restart VS Code *after* plugging in the device. If VS Code was already open, it may default to a stale port from before the device was connected.
+- Close other serial monitors.
+- Reconnect the USB cable.
+- Restart VS Code.
+- Check the selected COM port.
+- Confirm the cable supports data transfer.
 
-If that doesn't work, look for the button with a small "Plug" icon on VS Code's bottom bar (it might say "auto", "cu.usbmodem101", or similar). Click it and select the option that shows your device's name.
-<br/><br/>
+### The display stays black
 
-> the 3D print failed
+Check the LovyanGFX configuration, GPIO assignments and backlight pin.
 
-If you're using a Bambu Lab printer, make sure you're opening the `.3mf` file, since it includes the correct print bed and settings.
+On the tested board, GPIO3 controls the backlight.
 
-Using a different printer? Open an [Issue](../../issues) and I'll try to help where I can.
-<br/><br/>
+### No aircraft appear
 
-> `ModuleNotFoundError: No module named 'intelhex'` when building
+- Verify Wi-Fi connectivity.
+- Check the configured latitude and longitude.
+- Confirm OpenSky authentication.
+- Inspect the Serial Monitor for HTTP errors.
+- Wait for aircraft to enter the configured area.
 
-This appears to be a Windows-specific issue. Either of these should fix it:
+OpenSky may return `states: null` when no aircraft are available in the requested area.
 
-**Option A:**
-1. Open the PlatformIO terminal (PlatformIO sidebar → Miscellaneous → PlatformIO Core CLI)
-2. Run `pip install intelhex`
-3. Rebuild
+### Airport route unavailable
 
-**Option B:**
-1. Open a new terminal in VS Code (Terminal → New Terminal)
-2. Run `python -m pip install intelhex`
-3. Rebuild
+ADSBDB may not recognize the callsign or may not have a route entry.
 
-## Notes
+This does not necessarily mean the aircraft is not operating a scheduled flight.
 
-> Designed and developed as part of a wedding present for a mate who loves aviation (congratulations to both him and his wife!)
+### Flight trails are not visible
 
-> Inspired by [therealhacksaw](https://www.instagram.com/therealhacksaw/)'s desk radar
+Wait for several successful OpenSky updates. Trails are built from historical reported positions rather than created instantly.
 
-> Built with ♥︎ in London
+### The 3D print failed
+
+The original project includes printable enclosure files under `hardware/`.
+
+If using a Bambu Lab printer, check for supplied `.3mf` files and their print settings.
+
+### ModuleNotFoundError: No module named 'intelhex'
+
+Try:
+
+```powershell
+python -m pip install intelhex
+```
+
+Then rebuild.
+
+## Future improvements
+
+- Touchscreen support for the Waveshare ESP32-S3 round display
+- Touch-to-select aircraft
+- Aircraft type and registration lookup
+- Configurable radar zoom levels
+- Aircraft climb/descent indicators
+- Selected-aircraft highlighting
+- Improved HTTPS certificate validation
+- Non-blocking route requests
+
+## Credits and acknowledgements
+
+### Original Micro Radar
+
+Created by [AnthonySturdy](https://github.com/AnthonySturdy/micro-radar).
+
+The original project was developed as a wedding present for an aviation enthusiast and was inspired by https://www.instagram.com/therealhacksaw/.
+
+The original enclosure design, assembly instructions and photographs are credited to the original author.
+
+### Micro Radar YBG
+
+Enhanced and maintained by https://github.com/frenchkqc.
+
+This fork adds the ESP32-C3 hardware adaptation, expanded aircraft visualization, colored flight trails, kilometre-based radar scaling, local airport markers, BOOT-controlled flight details and ADSBDB route integration.
+
+### Flight-data providers
+
+- [OpenSky Network](https://opensky-network.org)
+- [ADSBDB](https://www.adsbdb.com/)
+
+Thanks to the open-source developers and aircraft-data contributors who make hobbyist projects like this possible.
+
+**Built and customized in Saguenay, Québec, Canada. 🇨🇦**
