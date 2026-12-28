@@ -1,6 +1,7 @@
 #pragma once
 
 #include <HTTPClient.h>
+#include <WiFiClientSecure.h>
 #include <vector>
 
 struct HttpResult {
@@ -13,8 +14,6 @@ struct HttpResult {
 class HttpRequestManager
 {
 private:
-    HTTPClient http;
-
     String BuildQueryString(const std::vector<std::pair<String, String>>& params) const;
 
 public:

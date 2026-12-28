@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Aircraft.h"
+#include <deque>
+
 
 struct TrackedAircraft {
     Aircraft state;
@@ -12,26 +14,53 @@ struct TrackedAircraft {
     float blendAlpha = 1.0f;  // 1.0 = blend complete, no interpolation active
 
     unsigned long lastTick = 0;
+    struct TrailPoint {
+        float latitude;
+        float longitude;
+    };
+
+    std::deque<TrailPoint> trail;
+    static constexpr size_t MAX_TRAIL_POINTS = 20;
 
     // first appearance, no blend needed
     TrackedAircraft(const Aircraft& ac, unsigned long now)
-        : state(ac), lastSeen(now),
-        blendFromLat(ac.latitude),
-        blendFromLon(ac.longitude),
-        blendAlpha(1.0f) {
-    }
+    : state(ac),
+      lastSeen(now),
+      blendFromLat(ac.latitude),
+      blendFromLon(ac.longitude),
+      blendAlpha(1.0f)
+{
+    trail.push_back({ac.latitude, ac.longitude});
+}
+
 
     // subsequent update — blend from current visual position
-    void Update(const Aircraft& newState, unsigned long now) {
-        // capture visual position at moment of update before switching state
-        auto [curLat, curLon] = GetDisplayPosition();
-        blendFromLat = curLat;
-        blendFromLon = curLon;
-        blendAlpha = 0.0f;  // restart blend
+    void Update(const Aircraft& newState, unsigned long now)
+{
+    auto [curLat, curLon] = GetDisplayPosition();
 
-        state = newState;
-        lastSeen = now;
+    blendFromLat = curLat;
+    blendFromLon = curLon;
+    blendAlpha = 0.0f;
+
+    state = newState;
+    lastSeen = now;
+
+    // Store only actual reported positions.
+    if (trail.empty() ||
+        trail.back().latitude != newState.latitude ||
+        trail.back().longitude != newState.longitude) {
+
+        trail.push_back({
+            newState.latitude,
+            newState.longitude
+        });
+
+        if (trail.size() > MAX_TRAIL_POINTS) {
+            trail.pop_front();
+        }
     }
+}
 
     void Tick() {
         unsigned long now = millis();
